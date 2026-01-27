@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
 import { useLanguage } from "@/lib/language-context"
 import { useAuth } from "@/lib/auth-context"
 import { Card, CardContent } from "@/components/ui/card"
@@ -40,16 +41,18 @@ import {
   Bell,
   FileDown,
   Receipt,
-  Zap,
+  Send,
 } from "lucide-react"
 import Link from "next/link"
 import { type Invoice, formatCurrency, formatDate } from "@/lib/data-store"
 import { deleteInvoice, subscribeInvoices, updateInvoice } from "@/lib/firestore-store"
 import { buildInvoicePrintHtml, openPrintWindow } from "@/lib/print"
+import { PaymentForm } from "@/components/payment-form"
 
 export default function InvoicesPage() {
   const { t, language, dir } = useLanguage()
   const { user } = useAuth()
+  const router = useRouter()
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
@@ -97,10 +100,9 @@ export default function InvoicesPage() {
     setDeleteDialog({ open: false, invoice: null })
   }
 
-  const handleMarkAsPaid = async (invoice: Invoice) => {
+  const handlePublish = async (invoice: Invoice) => {
     if (!user) return
-    await updateInvoice(user.id, invoice.id, { status: "paid" })
-    setPaymentDialog({ open: false, invoice: null })
+    await updateInvoice(user.id, invoice.id, { status: "pending" })
   }
 
   const handleDownload = (invoice: Invoice) => {
@@ -108,7 +110,7 @@ export default function InvoicesPage() {
       invoice,
       {
         title: language === "ar" ? "فاتورة" : "Invoice",
-        companyName: "Spark Flow Accounting",
+        logoUrl: "/logo.png",
         numberLabel: language === "ar" ? "رقم الفاتورة" : "Invoice #",
         statusLabel: t("invoices.status"),
         clientLabel: t("invoices.client"),
@@ -156,11 +158,13 @@ export default function InvoicesPage() {
 
   // Calculate summary stats
   const totalPending = filteredInvoices
-    .filter((inv) => inv.status === "pending" || inv.status === "overdue")
-    .reduce((sum, inv) => sum + inv.total, 0)
-  const totalPaid = filteredInvoices
-    .filter((inv) => inv.status === "paid")
-    .reduce((sum, inv) => sum + inv.total, 0)
+    .filter((inv) => ["pending", "overdue", "partially_paid"].includes(inv.status))
+    .reduce((sum, inv) => sum + (inv.balance ?? inv.total), 0)
+  const totalPaid = filteredInvoices.reduce((sum, inv) => {
+    if (inv.status === "cancelled" || inv.status === "draft") return sum
+    if (inv.status === "paid") return sum + inv.total
+    return sum + (inv.amountPaid || 0)
+  }, 0)
 
   return (
     <div className="space-y-6">
@@ -290,7 +294,11 @@ export default function InvoicesPage() {
                   </tr>
                 ) : (
                   filteredInvoices.map((invoice) => (
-                    <tr key={invoice.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+                    <tr
+                      key={invoice.id}
+                      className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/dashboard/invoices/${invoice.id}/edit`)}
+                    >
                       <td className="px-6 py-4 font-medium">{invoice.number}</td>
                       <td className="px-6 py-4">
                         <div>
@@ -312,7 +320,7 @@ export default function InvoicesPage() {
                           {t(`invoices.${invoice.status}`)}
                         </Badge>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
@@ -330,11 +338,17 @@ export default function InvoicesPage() {
                                 {t("quotations.edit")}
                               </Link>
                             </DropdownMenuItem>
-                            {(invoice.status === "pending" || invoice.status === "overdue") && (
+                            {invoice.status === "draft" && (
+                              <DropdownMenuItem onClick={() => handlePublish(invoice)}>
+                                <Send className="w-4 h-4 mr-2" />
+                                {language === "ar" ? "اعتماد الفاتورة" : "Publish Invoice"}
+                              </DropdownMenuItem>
+                            )}
+                            {["draft", "pending", "overdue", "partially_paid"].includes(invoice.status) && (
                               <>
                                 <DropdownMenuItem onClick={() => setPaymentDialog({ open: true, invoice })}>
                                   <CheckCircle className="w-4 h-4 mr-2" />
-                                  {t("invoices.markAsPaid")}
+                                  {language === "ar" ? "تسجيل دفعة" : "Record Payment"}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem>
                                   <Bell className="w-4 h-4 mr-2" />
@@ -388,40 +402,22 @@ export default function InvoicesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Mark as Paid Dialog */}
+      {/* Record Payment Dialog */}
       <Dialog open={paymentDialog.open} onOpenChange={(open) => setPaymentDialog({ open, invoice: null })}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("invoices.markAsPaid")}</DialogTitle>
             <DialogDescription>
               {language === "ar"
-                ? `تأكيد استلام الدفعة للفاتورة ${paymentDialog.invoice?.number}`
-                : `Confirm payment received for invoice ${paymentDialog.invoice?.number}`}
+                ? `تسجيل دفعة للفاتورة ${paymentDialog.invoice?.number}`
+                : `Record payment for invoice ${paymentDialog.invoice?.number}`}
             </DialogDescription>
           </DialogHeader>
-          {paymentDialog.invoice && (
-            <div className="py-4 space-y-4">
-              <div className="p-4 bg-muted/50 rounded-lg">
-                <div className="flex justify-between mb-2">
-                  <span className="text-muted-foreground">{t("invoices.client")}</span>
-                  <span className="font-medium">{paymentDialog.invoice.client.name}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t("invoices.amount")}</span>
-                  <span className="font-bold text-lg">{formatCurrency(paymentDialog.invoice.total, language)}</span>
-                </div>
-              </div>
-            </div>
-          )}
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setPaymentDialog({ open: false, invoice: null })}>
-              {t("common.cancel")}
-            </Button>
-            <Button onClick={() => paymentDialog.invoice && handleMarkAsPaid(paymentDialog.invoice)} className="gap-2">
-              <CheckCircle className="w-4 h-4" />
-              {t("common.confirm")}
-            </Button>
-          </DialogFooter>
+          <PaymentForm
+            invoice={paymentDialog.invoice}
+            onCancel={() => setPaymentDialog({ open: false, invoice: null })}
+            onSuccess={() => setPaymentDialog({ open: false, invoice: null })}
+          />
         </DialogContent>
       </Dialog>
 
@@ -432,12 +428,12 @@ export default function InvoicesPage() {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-                    <Zap className="w-5 h-5 text-primary-foreground" />
+                  <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center">
+                    <img src="/logo.png" alt="Sparkinvo logo" className="w-7 h-7 object-contain" />
                   </div>
                   <div>
                     <span className="block">{previewDialog.invoice.number}</span>
-                    <span className="text-sm font-normal text-muted-foreground">Spark Flow Accounting</span>
+                    <span className="text-sm font-normal text-muted-foreground">Sparkinvo</span>
                   </div>
                 </DialogTitle>
               </DialogHeader>
@@ -523,6 +519,18 @@ export default function InvoicesPage() {
                 <Button variant="outline" onClick={() => setPreviewDialog({ open: false, invoice: null })}>
                   {t("common.cancel")}
                 </Button>
+                {["draft", "pending", "overdue", "partially_paid"].includes(previewDialog.invoice.status) && (
+                  <Button
+                    className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                    onClick={() => {
+                      setPaymentDialog({ open: true, invoice: previewDialog.invoice })
+                      setPreviewDialog({ open: false, invoice: null })
+                    }}
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    {language === "ar" ? "تسجيل دفعة" : "Record Payment"}
+                  </Button>
+                )}
                 <Button onClick={() => handleDownload(previewDialog.invoice!)}>
                   <FileDown className="w-4 h-4 mr-2" />
                   {t("quotations.download")}

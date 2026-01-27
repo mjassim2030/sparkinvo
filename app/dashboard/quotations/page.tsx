@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
 import { useLanguage } from "@/lib/language-context"
 import { useAuth } from "@/lib/auth-context"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -49,6 +50,7 @@ import { buildQuotationPrintHtml, openPrintWindow } from "@/lib/print"
 export default function QuotationsPage() {
   const { t, language, dir } = useLanguage()
   const { user } = useAuth()
+  const router = useRouter()
   const [quotations, setQuotations] = useState<Quotation[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
@@ -102,7 +104,7 @@ export default function QuotationsPage() {
       quotation,
       {
         title: language === "ar" ? "عرض سعر" : "Quotation",
-        companyName: "Spark Flow Accounting",
+        logoUrl: "/logo.png",
         numberLabel: language === "ar" ? "رقم العرض" : "Quotation #",
         clientLabel: t("quotations.client"),
         dateLabel: t("quotations.date"),
@@ -238,7 +240,11 @@ export default function QuotationsPage() {
                   </tr>
                 ) : (
                   filteredQuotations.map((quotation) => (
-                    <tr key={quotation.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+                    <tr
+                      key={quotation.id}
+                      className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/dashboard/quotations/${quotation.id}/edit`)}
+                    >
                       <td className="px-6 py-4">
                         <div>
                           <p className="font-medium">{quotation.client.name}</p>
@@ -259,7 +265,7 @@ export default function QuotationsPage() {
                           {t(`quotations.${quotation.status}`)}
                         </Badge>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
@@ -287,7 +293,7 @@ export default function QuotationsPage() {
                               <FileDown className="w-4 h-4 mr-2" />
                               {t("quotations.download")}
                             </DropdownMenuItem>
-                            {quotation.status === "accepted" && (
+                            {quotation.status !== "rejected" && (
                               <DropdownMenuItem asChild>
                                 <Link href={`/dashboard/invoices/new?quotation=${quotation.id}`}>
                                   <ArrowRightLeft className="w-4 h-4 mr-2" />
@@ -436,6 +442,14 @@ export default function QuotationsPage() {
                   <FileDown className="w-4 h-4 mr-2" />
                   {t("quotations.download")}
                 </Button>
+                {previewDialog.quotation.status !== "rejected" && (
+                  <Link href={`/dashboard/invoices/new?quotation=${previewDialog.quotation.id}`}>
+                    <Button>
+                      <ArrowRightLeft className="w-4 h-4 mr-2" />
+                      {t("quotations.convertToInvoice")}
+                    </Button>
+                  </Link>
+                )}
               </DialogFooter>
             </>
           )}

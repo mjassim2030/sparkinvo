@@ -314,8 +314,8 @@ export default function NewQuotationPage() {
                         clientsLoading
                           ? (language === "ar" ? "جاري التحميل..." : "Loading clients...")
                           : language === "ar"
-                          ? "اختر عميل"
-                          : "Select a client"
+                            ? "اختر عميل"
+                            : "Select a client"
                       }
                     />
                   </SelectTrigger>
@@ -528,7 +528,7 @@ export default function NewQuotationPage() {
                   disabled={saving || !formData.clientId || items.every((i) => !i.description)}
                 >
                   <Send className="w-4 h-4" />
-                  {saving ? t("common.loading") : t("quotations.send")}
+                  {saving ? t("common.loading") : (language === "ar" ? "حفظ عرض السعر" : "Save Quotation")}
                 </Button>
                 <Button
                   variant="outline"

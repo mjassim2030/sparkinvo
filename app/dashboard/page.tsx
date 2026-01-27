@@ -53,12 +53,14 @@ export default function DashboardPage() {
   }, [user])
 
   // Calculate stats
-  const totalRevenue = invoices
-    .filter((inv) => inv.status === "paid")
-    .reduce((sum, inv) => sum + inv.total, 0)
+  const totalRevenue = invoices.reduce((sum, inv) => {
+    if (inv.status === "cancelled" || inv.status === "draft") return sum
+    if (inv.status === "paid") return sum + inv.total
+    return sum + (inv.amountPaid || 0)
+  }, 0)
 
-  const pendingInvoices = invoices.filter((inv) => inv.status === "pending" || inv.status === "overdue")
-  const pendingAmount = pendingInvoices.reduce((sum, inv) => sum + inv.total, 0)
+  const pendingInvoices = invoices.filter((inv) => ["pending", "overdue", "partially_paid"].includes(inv.status))
+  const pendingAmount = pendingInvoices.reduce((sum, inv) => sum + (inv.balance ?? inv.total), 0)
 
   const paidInvoices = invoices.filter((inv) => inv.status === "paid")
 
@@ -221,8 +223,8 @@ export default function DashboardPage() {
                         quotation.status === "accepted"
                           ? "default"
                           : quotation.status === "sent"
-                          ? "secondary"
-                          : "outline"
+                            ? "secondary"
+                            : "outline"
                       }
                       className="mt-1"
                     >
@@ -282,10 +284,10 @@ export default function DashboardPage() {
                           invoice.status === "paid"
                             ? "default"
                             : invoice.status === "pending"
-                            ? "secondary"
-                            : invoice.status === "overdue"
-                            ? "destructive"
-                            : "outline"
+                              ? "secondary"
+                              : invoice.status === "overdue"
+                                ? "destructive"
+                                : "outline"
                         }
                       >
                         {t(`invoices.${invoice.status}`)}

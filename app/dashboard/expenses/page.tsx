@@ -446,9 +446,11 @@ export default function ExpensesPage() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align={dir === "rtl" ? "start" : "end"}>
-                              <DropdownMenuItem>
-                                <Edit className="w-4 h-4 mr-2" />
-                                {t("common.edit")}
+                              <DropdownMenuItem asChild>
+                                <Link href={`/dashboard/expenses/${expense.id}/edit`}>
+                                  <Edit className="w-4 h-4 mr-2" />
+                                  {t("common.edit")}
+                                </Link>
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 className="text-destructive"

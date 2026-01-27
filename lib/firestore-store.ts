@@ -30,6 +30,19 @@ const docWithId = <T>(snap: { id: string; data: () => unknown }): T => {
   return { ...data, id: snap.id } as T
 }
 
+const sanitizeData = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeData(item))
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k, sanitizeData(v)])
+    return Object.fromEntries(entries)
+  }
+  return value
+}
+
 export const subscribeClients = (
   uid: string,
   onData: (clients: Client[]) => void,
@@ -47,11 +60,11 @@ export const subscribeClients = (
 }
 
 export const createClient = async (uid: string, data: Omit<Client, "id">) => {
-  const payload = {
+  const payload = sanitizeData({
     ...data,
     createdAt: nowIso(),
     updatedAt: nowIso(),
-  }
+  }) as Omit<Client, "id">
   const ref = await addDoc(userCollection(uid, "clients"), payload)
   return ref.id
 }
@@ -81,11 +94,11 @@ export const getQuotation = async (uid: string, quotationId: string) => {
 }
 
 export const createQuotation = async (uid: string, data: Omit<Quotation, "id">) => {
-  const payload = {
+  const payload = sanitizeData({
     ...data,
     createdAt: nowIso(),
     updatedAt: nowIso(),
-  }
+  }) as Omit<Quotation, "id">
   const ref = await addDoc(userCollection(uid, "quotations"), payload)
   return ref.id
 }
@@ -95,10 +108,11 @@ export const updateQuotation = async (
   quotationId: string,
   updates: Partial<Quotation>
 ) => {
-  await updateDoc(doc(ensureDb(), "users", uid, "quotations", quotationId), {
+  const payload = sanitizeData({
     ...updates,
     updatedAt: nowIso(),
-  })
+  }) as Partial<Quotation>
+  await updateDoc(doc(ensureDb(), "users", uid, "quotations", quotationId), payload)
 }
 
 export const deleteQuotation = async (uid: string, quotationId: string) => {
@@ -130,11 +144,11 @@ export const getInvoice = async (uid: string, invoiceId: string) => {
 }
 
 export const createInvoice = async (uid: string, data: Omit<Invoice, "id">) => {
-  const payload = {
+  const payload = sanitizeData({
     ...data,
     createdAt: nowIso(),
     updatedAt: nowIso(),
-  }
+  }) as Omit<Invoice, "id">
   const ref = await addDoc(userCollection(uid, "invoices"), payload)
   return ref.id
 }
@@ -144,10 +158,11 @@ export const updateInvoice = async (
   invoiceId: string,
   updates: Partial<Invoice>
 ) => {
-  await updateDoc(doc(ensureDb(), "users", uid, "invoices", invoiceId), {
+  const payload = sanitizeData({
     ...updates,
     updatedAt: nowIso(),
-  })
+  }) as Partial<Invoice>
+  await updateDoc(doc(ensureDb(), "users", uid, "invoices", invoiceId), payload)
 }
 
 export const deleteInvoice = async (uid: string, invoiceId: string) => {
@@ -171,11 +186,11 @@ export const subscribeExpenses = (
 }
 
 export const createExpense = async (uid: string, data: Omit<Expense, "id">) => {
-  const payload = {
+  const payload = sanitizeData({
     ...data,
     createdAt: nowIso(),
     updatedAt: nowIso(),
-  }
+  }) as Omit<Expense, "id">
   const ref = await addDoc(userCollection(uid, "expenses"), payload)
   return ref.id
 }
@@ -201,10 +216,38 @@ export const subscribePayments = (
 }
 
 export const createPayment = async (uid: string, data: Omit<Payment, "id">) => {
-  const payload = {
+  const payload = sanitizeData({
     ...data,
     createdAt: nowIso(),
-  }
+  }) as Omit<Payment, "id">
   const ref = await addDoc(userCollection(uid, "payments"), payload)
   return ref.id
+}
+
+export const updatePayment = async (
+  uid: string,
+  paymentId: string,
+  updates: Partial<Payment>
+) => {
+  const payload = sanitizeData({
+    ...updates,
+    updatedAt: nowIso(),
+  }) as Partial<Payment>
+  await updateDoc(doc(ensureDb(), "users", uid, "payments", paymentId), payload)
+}
+
+export const deletePayment = async (uid: string, paymentId: string) => {
+  await deleteDoc(doc(ensureDb(), "users", uid, "payments", paymentId))
+}
+
+export const updateExpense = async (
+  uid: string,
+  expenseId: string,
+  updates: Partial<Expense>
+) => {
+  const payload = sanitizeData({
+    ...updates,
+    updatedAt: nowIso(),
+  }) as Partial<Expense>
+  await updateDoc(doc(ensureDb(), "users", uid, "expenses", expenseId), payload)
 }

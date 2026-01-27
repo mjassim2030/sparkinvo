@@ -344,8 +344,8 @@ export default function NewInvoicePage() {
                         clientsLoading
                           ? (language === "ar" ? "جاري التحميل..." : "Loading clients...")
                           : language === "ar"
-                          ? "اختر عميل"
-                          : "Select a client"
+                            ? "اختر عميل"
+                            : "Select a client"
                       }
                     />
                   </SelectTrigger>
@@ -558,7 +558,7 @@ export default function NewInvoicePage() {
                   disabled={saving || !formData.clientId || items.every((i) => !i.description)}
                 >
                   <Send className="w-4 h-4" />
-                  {saving ? t("common.loading") : (language === "ar" ? "إرسال الفاتورة" : "Send Invoice")}
+                  {saving ? t("common.loading") : (language === "ar" ? "حفظ الفاتورة" : "Save Invoice")}
                 </Button>
                 <Button
                   variant="outline"

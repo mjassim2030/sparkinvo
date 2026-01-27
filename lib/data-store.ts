@@ -48,7 +48,9 @@ export interface Invoice {
   discount: number
   total: number
   notes?: string
-  status: "draft" | "pending" | "paid" | "overdue" | "cancelled"
+  amountPaid: number
+  balance: number
+  status: "draft" | "pending" | "paid" | "partially_paid" | "overdue" | "cancelled"
   createdAt: string
   updatedAt: string
 }

@@ -5,7 +5,7 @@ import React from "react"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { Zap, Globe, Eye, EyeOff, LogIn, ArrowLeft, ArrowRight } from "lucide-react"
+import { Globe, Eye, EyeOff, LogIn, ArrowLeft, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -17,7 +17,7 @@ type Language = "en" | "ar"
 const translations = {
   en: {
     title: "Welcome Back",
-    subtitle: "Sign in to your Spark Flow account",
+    subtitle: "Sign in to your Sparkinvo account",
     email: "Email Address",
     password: "Password",
     login: "Sign In",
@@ -32,7 +32,7 @@ const translations = {
   },
   ar: {
     title: "مرحباً بعودتك",
-    subtitle: "سجل الدخول إلى حساب سبارك فلو",
+    subtitle: "سجل الدخول إلى حساب سباركنفو",
     email: "البريد الإلكتروني",
     password: "كلمة المرور",
     login: "تسجيل الدخول",
@@ -55,7 +55,7 @@ export default function LoginPage() {
   const [error, setError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [mounted, setMounted] = useState(false)
-  
+
   const { login, isAuthenticated, isFirebaseReady } = useAuth()
   const router = useRouter()
 
@@ -89,13 +89,13 @@ export default function LoginPage() {
     setIsSubmitting(true)
 
     const result = await login(email, password)
-    
+
     if (result.success) {
       router.push("/dashboard")
     } else {
       setError(result.error || t.error)
     }
-    
+
     setIsSubmitting(false)
   }
 
@@ -123,11 +123,11 @@ export default function LoginPage() {
       <header className="border-b border-border bg-card/50 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-              <Zap className="w-6 h-6 text-primary-foreground" />
+            <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center">
+              <img src="/logo.png" alt="Sparkinvo logo" className="w-8 h-8 object-contain" />
             </div>
             <div>
-              <h1 className="font-bold text-lg text-foreground">Spark Flow</h1>
+              <h1 className="font-bold text-lg text-foreground">Sparkinvo</h1>
               <p className="text-xs text-muted-foreground">{isRTL ? "للمحاسبة" : "Accounting"}</p>
             </div>
           </Link>
@@ -146,18 +146,18 @@ export default function LoginPage() {
       {/* Main Content */}
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md">
-          <Link 
-            href="/" 
+          <Link
+            href="/"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
           >
             <Arrow className="w-4 h-4" />
             {t.backToHome}
           </Link>
-          
+
           <Card className="border-border">
             <CardHeader className="text-center pb-2">
-              <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                <Zap className="w-8 h-8 text-primary" />
+              <div className="w-16 h-16 rounded-xl bg-muted/60 flex items-center justify-center mx-auto mb-4">
+                <img src="/logo.png" alt="Sparkinvo logo" className="w-10 h-10 object-contain" />
               </div>
               <CardTitle className="text-2xl">{t.title}</CardTitle>
               <CardDescription>{t.subtitle}</CardDescription>
@@ -182,7 +182,7 @@ export default function LoginPage() {
                     className="text-left"
                   />
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="password">{t.password}</Label>
                   <div className="relative">
@@ -218,9 +218,9 @@ export default function LoginPage() {
                   </div>
                 )}
 
-                <Button 
-                  type="submit" 
-                  className="w-full gap-2" 
+                <Button
+                  type="submit"
+                  className="w-full gap-2"
                   disabled={isSubmitting || !isFirebaseReady}
                 >
                   {isSubmitting ? (
@@ -237,36 +237,7 @@ export default function LoginPage() {
                 </Button>
               </form>
 
-              {/* Demo Credentials */}
-              <div className="mt-6 pt-6 border-t border-border">
-                <p className="text-sm text-muted-foreground text-center mb-3">{t.demoCredentials}</p>
-                <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="flex-1 text-xs bg-transparent"
-                    onClick={() => fillDemoCredentials("admin")}
-                  >
-                    Admin
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="flex-1 text-xs bg-transparent"
-                    onClick={() => fillDemoCredentials("demo")}
-                  >
-                    Demo
-                  </Button>
-                </div>
-              </div>
-
-              {/* Contact Link */}
-              <div className="mt-6 text-center text-sm text-muted-foreground">
-                {t.noAccount}{" "}
-                <Link href="/request" className="text-primary hover:underline">
-                  {t.contactUs}
-                </Link>
-              </div>
+              {/* Demo Credentials and Contact Link hidden */}
             </CardContent>
           </Card>
         </div>

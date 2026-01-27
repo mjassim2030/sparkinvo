@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
 import { useLanguage } from "@/lib/language-context"
 import { useAuth } from "@/lib/auth-context"
 import { Card, CardContent } from "@/components/ui/card"
@@ -24,6 +25,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import Link from "next/link"
+import {
   Plus,
   Search,
   CreditCard,
@@ -33,6 +41,9 @@ import {
   TrendingUp,
   DollarSign,
   Calendar,
+  MoreHorizontal,
+  Edit,
+  Trash2,
 } from "lucide-react"
 import {
   type Payment,
@@ -40,16 +51,27 @@ import {
   formatCurrency,
   formatDate,
 } from "@/lib/data-store"
-import { createPayment, subscribeInvoices, subscribePayments, updateInvoice } from "@/lib/firestore-store"
+import {
+  createPayment,
+  deletePayment,
+  subscribeInvoices,
+  subscribePayments,
+  updateInvoice,
+} from "@/lib/firestore-store"
 
 export default function PaymentsPage() {
   const { t, language, dir } = useLanguage()
   const { user } = useAuth()
+  const router = useRouter()
   const [payments, setPayments] = useState<Payment[]>([])
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [methodFilter, setMethodFilter] = useState<string>("all")
   const [recordDialogOpen, setRecordDialogOpen] = useState(false)
+  const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; payment: Payment | null }>({
+    open: false,
+    payment: null,
+  })
   const [dataError, setDataError] = useState<string | null>(null)
 
   const [newPayment, setNewPayment] = useState({
@@ -78,7 +100,7 @@ export default function PaymentsPage() {
   }, [user])
 
   const unpaidInvoices = useMemo(
-    () => invoices.filter((inv) => inv.status === "pending" || inv.status === "overdue"),
+    () => invoices.filter((inv) => ["pending", "overdue", "partially_paid"].includes(inv.status)),
     [invoices]
   )
 
@@ -96,7 +118,7 @@ export default function PaymentsPage() {
   )
 
   const totalReceived = payments.reduce((sum, p) => sum + p.amount, 0)
-  const totalPending = unpaidInvoices.reduce((sum, inv) => sum + inv.total, 0)
+  const totalPending = unpaidInvoices.reduce((sum, inv) => sum + (inv.balance ?? inv.total), 0)
 
   const handleRecordPayment = async () => {
     if (!user) return
@@ -125,6 +147,38 @@ export default function PaymentsPage() {
       reference: "",
       notes: "",
     })
+  }
+
+  const handleDelete = async (payment: Payment) => {
+    if (!user) return
+
+    // Reverse payment effect on invoice
+    // Note: We need to fetch the invoice to get current balance if we want to be accurate, 
+    // but we can assume 'invoices' state has it if subscribed.
+    // However, invoices list might be filtered or not fully loaded if we weren't careful? 
+    // We are subscribing to invoices in this page, so we have them.
+
+    const invoice = invoices.find(i => i.id === payment.invoiceId)
+    if (invoice) {
+      const newPaid = (invoice.amountPaid || 0) - payment.amount
+      const newBalance = invoice.total - newPaid
+
+      let newStatus: Invoice["status"] = invoice.status
+      if (newBalance >= invoice.total - 0.001) {
+        newStatus = "pending" // Fully unpaid
+      } else if (newBalance > 0.001) {
+        newStatus = "partially_paid"
+      }
+
+      await updateInvoice(user.id, invoice.id, {
+        amountPaid: newPaid,
+        balance: newBalance,
+        status: newStatus
+      })
+    }
+
+    await deletePayment(user.id, payment.id)
+    setDeleteDialog({ open: false, payment: null })
   }
 
   const getMethodIcon = (method: Payment["method"]) => {
@@ -263,6 +317,28 @@ export default function PaymentsPage() {
           </DialogContent>
         </Dialog>
       </div>
+
+      {/* Delete Dialog */}
+      <Dialog open={deleteDialog.open} onOpenChange={(open) => setDeleteDialog({ open, payment: null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("common.confirm")}</DialogTitle>
+            <DialogDescription>
+              {language === "ar"
+                ? "هل أنت متأكد من حذف هذه الدفعة؟"
+                : "Are you sure you want to delete this payment?"}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDeleteDialog({ open: false, payment: null })}>
+              {t("common.cancel")}
+            </Button>
+            <Button variant="destructive" onClick={() => deleteDialog.payment && handleDelete(deleteDialog.payment)}>
+              {t("common.delete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {dataError && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {dataError}
@@ -357,12 +433,15 @@ export default function PaymentsPage() {
                   <th className={`px-6 py-4 text-${dir === "rtl" ? "right" : "left"} text-sm font-medium text-muted-foreground`}>
                     {t("payments.amount")}
                   </th>
+                  <th className={`px-6 py-4 text-${dir === "rtl" ? "right" : "left"} text-sm font-medium text-muted-foreground`}>
+                    {t("quotations.actions")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {filteredPayments.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
                       <CreditCard className="w-12 h-12 mx-auto mb-4 opacity-50" />
                       <p>{t("common.noData")}</p>
                     </td>
@@ -371,7 +450,11 @@ export default function PaymentsPage() {
                   filteredPayments.map((payment) => {
                     const MethodIcon = getMethodIcon(payment.method)
                     return (
-                      <tr key={payment.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+                      <tr
+                        key={payment.id}
+                        className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                        onClick={() => router.push(`/dashboard/payments/${payment.id}/edit`)}
+                      >
                         <td className="px-6 py-4">
                           <p className="font-medium">{payment.invoice.number}</p>
                           {payment.reference && (
@@ -392,6 +475,30 @@ export default function PaymentsPage() {
                         </td>
                         <td className="px-6 py-4 font-semibold text-emerald-600 dark:text-emerald-400">
                           +{formatCurrency(payment.amount, language)}
+                        </td>
+                        <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align={dir === "rtl" ? "start" : "end"}>
+                              <DropdownMenuItem asChild>
+                                <Link href={`/dashboard/payments/${payment.id}/edit`}>
+                                  <Edit className="w-4 h-4 mr-2" />
+                                  {t("common.edit")}
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-destructive"
+                                onClick={() => setDeleteDialog({ open: true, payment })}
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                {t("common.delete")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </td>
                       </tr>
                     )

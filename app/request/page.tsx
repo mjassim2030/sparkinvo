@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-  Zap,
   Globe,
   ArrowLeft,
   ArrowRight,
@@ -223,11 +222,11 @@ export default function ServiceRequestPage() {
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-              <Zap className="w-6 h-6 text-primary-foreground" />
+            <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center">
+              <img src="/logo.png" alt="Sparkinvo logo" className="w-8 h-8 object-contain" />
             </div>
             <div>
-              <span className="font-bold">Spark Flow</span>
+              <span className="font-bold">Sparkinvo</span>
               <span className="text-muted-foreground text-sm block">Accounting</span>
             </div>
           </Link>

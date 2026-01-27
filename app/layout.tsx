@@ -13,9 +13,9 @@ const _tajawal = Tajawal({
 });
 
 export const metadata: Metadata = {
-  title: 'Spark Flow Accounting',
+  title: 'Sparkinvo',
   description: 'Professional invoicing, quotations, payments, and expense tracking system',
-  generator: 'Spark Flow',
+  generator: 'Sparkinvo',
   icons: {
     icon: [
       {

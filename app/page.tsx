@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { 
-  Zap, 
   FileText, 
   Receipt, 
   CreditCard, 
@@ -23,7 +22,7 @@ type Language = "en" | "ar"
 
 const translations = {
   en: {
-    title: "Spark Flow",
+    title: "Sparkinvo",
     subtitle: "Accounting",
     tagline: "Professional Invoicing & Financial Management",
     description: "Streamline your business finances with our comprehensive accounting solution. Manage quotations, invoices, payments, and expenses all in one place.",
@@ -42,17 +41,17 @@ const translations = {
     bilingualDesc: "Full Arabic and English language support with RTL layout",
     reports: "Financial Reports",
     reportsDesc: "Comprehensive analytics and reports for informed decisions",
-    whyChoose: "Why Choose Spark Flow?",
+    whyChoose: "Why Choose Sparkinvo?",
     secure: "Secure & Reliable",
     secureDesc: "Your financial data is protected with enterprise-grade security",
     fast: "Fast & Efficient",
     fastDesc: "Save hours on financial tasks with our streamlined workflows",
     professional: "Professional Output",
     professionalDesc: "Impress clients with beautifully designed documents",
-    footer: "Spark Flow Accounting - Your Financial Partner"
+    footer: "Sparkinvo Accounting - Your Financial Partner"
   },
   ar: {
-    title: "سبارك فلو",
+    title: "سباركنفو",
     subtitle: "للمحاسبة",
     tagline: "إدارة الفواتير والمالية الاحترافية",
     description: "قم بتبسيط الشؤون المالية لعملك من خلال حلنا المحاسبي الشامل. إدارة عروض الأسعار والفواتير والمدفوعات والمصروفات في مكان واحد.",
@@ -71,14 +70,14 @@ const translations = {
     bilingualDesc: "دعم كامل للغة العربية والإنجليزية مع تخطيط من اليمين لليسار",
     reports: "التقارير المالية",
     reportsDesc: "تحليلات وتقارير شاملة لاتخاذ قرارات مستنيرة",
-    whyChoose: "لماذا تختار سبارك فلو؟",
+    whyChoose: "لماذا تختار سباركنفو؟",
     secure: "آمن وموثوق",
     secureDesc: "بياناتك المالية محمية بأمان على مستوى المؤسسات",
     fast: "سريع وفعال",
     fastDesc: "وفر ساعات في المهام المالية مع سير العمل المبسط",
     professional: "مخرجات احترافية",
     professionalDesc: "أبهر العملاء بمستندات مصممة بشكل جميل",
-    footer: "سبارك فلو للمحاسبة - شريكك المالي"
+    footer: "سباركنفو للمحاسبة - شريكك المالي"
   }
 }
 
@@ -114,8 +113,8 @@ export default function HomePage() {
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-              <Zap className="w-6 h-6 text-primary-foreground" />
+            <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center">
+              <img src="/logo.png" alt="Sparkinvo logo" className="w-8 h-8 object-contain" />
             </div>
             <div>
               <h1 className="font-bold text-lg text-foreground">{t.title}</h1>
@@ -146,7 +145,7 @@ export default function HomePage() {
       <section className="py-20 px-4">
         <div className="container mx-auto text-center max-w-4xl">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary mb-6">
-            <Zap className="w-4 h-4" />
+            <img src="/logo.png" alt="Sparkinvo logo" className="w-4 h-4 object-contain" />
             <span className="text-sm font-medium">{t.tagline}</span>
           </div>
           <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6 text-balance">
@@ -273,7 +272,7 @@ export default function HomePage() {
       <footer className="py-8 px-4 border-t border-border bg-card/50">
         <div className="container mx-auto text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <Zap className="w-5 h-5 text-primary" />
+            <img src="/logo.png" alt="Sparkinvo logo" className="w-5 h-5 object-contain" />
             <span className="font-semibold text-foreground">{t.title} {t.subtitle}</span>
           </div>
           <p className="text-sm text-muted-foreground">{t.footer}</p>
